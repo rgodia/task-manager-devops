@@ -316,11 +316,11 @@ The pipeline includes post-build success, failure, and completion messages.
 - [x] Jenkins agent WebSocket connectivity
 - [x] Jenkins Docker image build stage implemented
 - [x] Docker image verification stage implemented
+- [x] Validate the complete Jenkins pipeline end to end
+- [x] Publish Docker images to GitHub Container Registry (GHCR)
 
 ### Upcoming
 
-- [ ] Validate the complete Jenkins pipeline end to end
-- [ ] Publish Docker images to GitHub Container Registry (GHCR)
 - [ ] Configure GitHub webhooks for automatic builds
 - [ ] Install Minikube
 - [ ] Deploy application to Kubernetes
@@ -362,3 +362,5 @@ GitHub:
 
 https://github.com/rgodia/task-manager-devops
 
+
+<!-- GitHub webhook test -->

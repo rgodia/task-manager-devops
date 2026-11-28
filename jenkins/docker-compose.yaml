@@ -49,6 +49,24 @@ services:
     networks:
       - jenkins-net
 
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    container_name: cloudflared
+    restart: unless-stopped
+
+    command:
+      - tunnel
+      - --no-autoupdate
+      - --url
+      - http://jenkins:8080
+
+    depends_on:
+      - jenkins
+
+    networks:
+      - jenkins-net
+
+
 networks:
   jenkins-net:
     external: true
