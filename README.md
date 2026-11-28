@@ -318,10 +318,10 @@ The pipeline includes post-build success, failure, and completion messages.
 - [x] Docker image verification stage implemented
 - [x] Validate the complete Jenkins pipeline end to end
 - [x] Publish Docker images to GitHub Container Registry (GHCR)
+- [x] Configure GitHub webhooks for automatic builds
 
 ### Upcoming
 
-- [ ] Configure GitHub webhooks for automatic builds
 - [ ] Install Minikube
 - [ ] Deploy application to Kubernetes
 - [ ] Configure Kubernetes Services and Deployments
