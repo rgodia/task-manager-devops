@@ -72,11 +72,46 @@ pipeline {
                 '''
             }
         }
+
+        stage('Publish Docker Image to GHCR') {
+            steps {
+                echo 'Publishing Docker images to GitHub Container Registry'
+
+                withCredentials([
+                    usernamePassword(
+                        credentialsId: 'ghcr-credentials',
+                        usernameVariable: 'GHCR_USERNAME',
+                        passwordVariable: 'GHCR_TOKEN'
+                    )
+                ]) {
+                    sh '''
+                        set +x
+
+                        trap 'docker logout ghcr.io >/dev/null 2>&1 || true' EXIT
+
+                        echo "$GHCR_TOKEN" | docker login ghcr.io \
+                            --username "$GHCR_USERNAME" \
+                            --password-stdin
+
+                        docker tag task-manager:latest \
+                            ghcr.io/rgodia/task-manager:latest
+
+                        docker tag task-manager:${GIT_COMMIT_SHORT} \
+                            ghcr.io/rgodia/task-manager:${GIT_COMMIT_SHORT}
+
+                        docker push ghcr.io/rgodia/task-manager:latest
+
+                        docker push \
+                            ghcr.io/rgodia/task-manager:${GIT_COMMIT_SHORT}
+                    '''
+                }
+            }
+        }
     }
 
     post {
         success {
-            echo 'SUCCESS: CI and Docker image build completed!'
+            echo 'SUCCESS: CI, Docker build, verification and GHCR publishing completed!'
         }
 
         failure {
