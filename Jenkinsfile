@@ -107,11 +107,42 @@ pipeline {
                 }
             }
         }
+
+        stage('Test Kubernetes Authentication') {
+            steps {
+                echo 'Testing authenticated access to Kubernetes'
+
+                withCredentials([
+                    string(
+                        credentialsId: 'kubernetes-deployer-token',
+                        variable: 'K8S_TOKEN'
+                    )
+                ]) {
+                    sh '''
+                        set +x
+
+                        printf 'header = "Authorization: Bearer %s"\\n' \
+                            "$K8S_TOKEN" | \
+                        curl \
+                            --fail \
+                            --silent \
+                            --show-error \
+                            --cacert /etc/kubernetes/minikube-ca.crt \
+                            --config - \
+                            --output /dev/null \
+                            --write-out 'Kubernetes API response: HTTP %{http_code}\\n' \
+                            https://192.168.49.2:8443/apis/apps/v1/namespaces/default/deployments/task-manager
+
+                        echo "Kubernetes authentication and authorization successful!"
+                    '''
+                }
+            }
+        }
     }
 
     post {
         success {
-            echo 'SUCCESS: CI, Docker build, verification and GHCR publishing completed!'
+            echo 'SUCCESS: CI, Docker build, GHCR publishing and Kubernetes authentication completed!'
         }
 
         failure {
@@ -123,4 +154,3 @@ pipeline {
         }
     }
 }
-
