@@ -318,7 +318,7 @@ The pipeline includes post-build success, failure, and completion messages.
 - [x] Docker image verification stage implemented
 - [x] Validate the complete Jenkins pipeline end to end
 - [x] Publish Docker images to GitHub Container Registry (GHCR)
-- [x] Configure GitHub webhooks for automatic builds
+- [x] Configure GitHub webhook for automatic Jenkins pipeline triggers
 
 ### Upcoming
 
@@ -361,8 +361,3 @@ DevOps learning and portfolio project.
 GitHub:
 
 https://github.com/rgodia/task-manager-devops
-
-
-<!-- GitHub webhook test -->
-
-<!-- GitHub webhook test 2 -->
