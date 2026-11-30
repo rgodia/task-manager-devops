@@ -1,3 +1,4 @@
+
 services:
   jenkins:
     build:
@@ -6,6 +7,10 @@ services:
     image: task-manager-jenkins-controller:1.0
     container_name: jenkins
     restart: unless-stopped
+
+    environment:
+      TZ: America/Vancouver
+      JAVA_OPTS: -Duser.timezone=America/Vancouver
 
     ports:
       - "8080:8080"
@@ -23,6 +28,9 @@ services:
     image: jenkins-python-agent:1.2
     container_name: python-agent
     restart: unless-stopped
+
+    environment:
+      TZ: America/Vancouver
 
     depends_on:
       - jenkins
