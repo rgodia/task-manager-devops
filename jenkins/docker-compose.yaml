@@ -8,12 +8,13 @@ services:
     container_name: jenkins
     restart: unless-stopped
 
-    environment:
-      TZ: America/Vancouver
-      JAVA_OPTS: -Duser.timezone=America/Vancouver
-
     ports:
       - "8080:8080"
+      - "50000:50000"
+
+    environment:
+      TZ: America/Vancouver
+      JAVA_OPTS: "-Duser.timezone=America/Vancouver"
 
     volumes:
       - jenkins_home:/var/jenkins_home
@@ -53,9 +54,13 @@ services:
       - agent_jenkins_home:/home/jenkins/.jenkins
       - agent_workspace:/home/jenkins/agent
       - /var/run/docker.sock:/var/run/docker.sock
+      - /home/rgodia/.minikube/ca.crt:/etc/kubernetes/minikube-ca.crt:ro
 
     networks:
-      - jenkins-net
+      jenkins-net:
+
+      minikube:
+        ipv4_address: 192.168.49.3
 
   cloudflared:
     image: cloudflare/cloudflared:latest
@@ -79,6 +84,10 @@ networks:
   jenkins-net:
     external: true
     name: jenkins-net
+
+  minikube:
+    external: true
+    name: minikube
 
 volumes:
   jenkins_home:
