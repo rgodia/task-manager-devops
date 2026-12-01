@@ -138,11 +138,113 @@ pipeline {
                 }
             }
         }
+
+        stage('Deploy to Kubernetes') {
+            steps {
+                echo 'Deploying the commit-specific image to Kubernetes'
+
+                withCredentials([
+                    string(
+                        credentialsId: 'kubernetes-deployer-token',
+                        variable: 'K8S_TOKEN'
+                    )
+                ]) {
+                    sh '''
+                        set +x
+                        umask 077
+
+                        KUBECONFIG_FILE="$(mktemp)"
+                        trap 'rm -f "$KUBECONFIG_FILE"' EXIT
+
+                        # Create a temporary kubeconfig without exposing the token
+                        python3 - "$KUBECONFIG_FILE" <<'PY'
+import json
+import os
+import sys
+
+config_path = sys.argv[1]
+
+config = {
+    "apiVersion": "v1",
+    "kind": "Config",
+    "clusters": [
+        {
+            "name": "minikube",
+            "cluster": {
+                "server": "https://192.168.49.2:8443",
+                "certificate-authority": "/etc/kubernetes/minikube-ca.crt"
+            }
+        }
+    ],
+    "users": [
+        {
+            "name": "jenkins-deployer",
+            "user": {
+                "token": os.environ["K8S_TOKEN"]
+            }
+        }
+    ],
+    "contexts": [
+        {
+            "name": "jenkins-deployer@minikube",
+            "context": {
+                "cluster": "minikube",
+                "user": "jenkins-deployer",
+                "namespace": "default"
+            }
+        }
+    ],
+    "current-context": "jenkins-deployer@minikube"
+}
+
+with open(config_path, "w") as config_file:
+    json.dump(config, config_file)
+
+os.chmod(config_path, 0o600)
+PY
+
+                        # The kubeconfig now contains the credential
+                        unset K8S_TOKEN
+
+                        echo "Deploying image tag: ${GIT_COMMIT_SHORT}"
+
+                        kubectl \
+                            --kubeconfig="$KUBECONFIG_FILE" \
+                            --namespace default \
+                            set image deployment/task-manager \
+                            task-manager=ghcr.io/rgodia/task-manager:${GIT_COMMIT_SHORT}
+
+                        echo "Waiting for Kubernetes rollout..."
+
+                        kubectl \
+                            --kubeconfig="$KUBECONFIG_FILE" \
+                            --namespace default \
+                            rollout status deployment/task-manager \
+                            --timeout=180s
+
+                        echo "Checking application health..."
+
+                        curl \
+                            --fail \
+                            --silent \
+                            --show-error \
+                            --retry 5 \
+                            --retry-connrefused \
+                            --retry-delay 2 \
+                            --max-time 10 \
+                            --write-out '\\nApplication health check: HTTP %{http_code}\\n' \
+                            http://192.168.49.2:30080/health
+
+                        echo "Kubernetes deployment and health check successful!"
+                    '''
+                }
+            }
+        }
     }
 
     post {
         success {
-            echo 'SUCCESS: CI, Docker build, GHCR publishing and Kubernetes authentication completed!'
+            echo 'SUCCESS: CI, GHCR publishing, Kubernetes deployment and health verification completed!'
         }
 
         failure {
